@@ -15,8 +15,8 @@ Native Android app, Android 5+, d-pad and keypad only, works offline.
 | Down / Up | Next / previous (long pesukim scroll first) |
 | Left / Right | Next / previous aliyah |
 | 1-7 | Jump to aliyah |
-| 8 / 9 | Smaller / bigger text |
-| 0 | All Rashi on or off |
+| 8 | Haftarah |
+| 9 / 0 | Smaller / bigger text |
 | OK or right soft key | Rashi for this pasuk |
 | * | Shnayim Mikra view / study view |
 | # | Show or hide the top bar |
@@ -25,7 +25,13 @@ Native Android app, Android 5+, d-pad and keypad only, works offline.
 Progress (green) counts only in Shnayim Mikra view, when you press Down past a line.
 V'Zot HaBracha is split into 7 study sections, not the Simchat Torah aliyot.
 
+## Haftarah
+26 customs, chosen in Options (default Ashkenaz). Shabbos Chanukah, Rosh Chodesh, Machar Chodesh,
+the four parshiyos, HaGadol and Shuvah are applied automatically. Not covered: Yom Tov and Chol HaMoed
+readings, and Purim Meshulash in Yerushalayim.
+
 ## Credits
 Text: Sefaria (the build log shows each version used; check its license before sharing the app).
-Schedule: Hebcal. Font: Cardo (SIL OFL).
+Schedule: Hebcal. Haftarah customs: opentorah (Apache 2.0, tools/LICENSE-opentorah.txt).
+Fonts: Cardo and Liberation (SIL OFL), FreeSerif (GNU FreeFont, GPL with font exception).
 The signing key in app/debug.keystore is for personal sideloading only.
