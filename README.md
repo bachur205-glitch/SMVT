@@ -26,12 +26,12 @@ Progress (green) counts only in Shnayim Mikra view, when you press Down past a l
 V'Zot HaBracha is split into 7 study sections, not the Simchat Torah aliyot.
 
 ## Haftarah
-26 customs, chosen in Options (default Ashkenaz). Shabbos Chanukah, Rosh Chodesh, Machar Chodesh,
+Three minhagim, chosen in Options: Ashkenaz (default), Sefard and Chabad. Shabbos Chanukah, Rosh Chodesh, Machar Chodesh,
 the four parshiyos, HaGadol and Shuvah are applied automatically. Not covered: Yom Tov and Chol HaMoed
 readings, and Purim Meshulash in Yerushalayim.
 
 ## Credits
 Text: Sefaria (the build log shows each version used; check its license before sharing the app).
-Schedule: Hebcal. Haftarah customs: opentorah (Apache 2.0, tools/LICENSE-opentorah.txt).
-Fonts: Cardo and Liberation (SIL OFL), FreeSerif (GNU FreeFont, GPL with font exception).
+Schedule: Hebcal. Haftarah minhagim: opentorah (Apache 2.0, tools/LICENSE-opentorah.txt).
+Fonts: Cardo, Liberation and Ezra SIL (SIL OFL), FreeSerif (GNU FreeFont, GPL with font exception).
 The signing key in app/debug.keystore is for personal sideloading only.

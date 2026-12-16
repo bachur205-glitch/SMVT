@@ -2,7 +2,9 @@
 import {readFileSync} from 'node:fs';
 
 const data = JSON.parse(readFileSync(new URL('./haftarot.json', import.meta.url), 'utf8'));
-export const CUSTOMS = data.customs.filter((c) => c.en !== 'Common');
+// Only these three minhagim are offered. The others still resolve through their parents.
+const HEBREW = {Ashkenaz: 'אשכנז', Sefard: 'ספרד', Chabad: 'חב״ד'};
+export const CUSTOMS = Object.keys(HEBREW).map((en) => ({en, he: HEBREW[en]}));
 const parent = Object.fromEntries(data.customs.map((c) => [c.en, c.parent]));
 
 // Hebrew calendar arithmetic. Months: Nisan=1 ... Tishrei=7, Tevet=10, Adar=12, Adar II=13.
@@ -66,7 +68,7 @@ function week(name) {
 }
 
 /** A custom without its own entry follows its parent. */
-function find(readings, custom) {
+export function find(readings, custom) {
   for (let c = custom; c; c = parent[c]) if (readings[c]) return readings[c];
   return null;
 }

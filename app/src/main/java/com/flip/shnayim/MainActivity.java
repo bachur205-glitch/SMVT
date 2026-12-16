@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
 import android.text.Html;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -13,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,8 +39,8 @@ public class MainActivity extends Activity {
     private static final int BLUE = 0xFF1565C0, GREEN = 0xFF2E7D32, FOCUS = 0xFFDCEBFA;
     private static final String[] ALIYOT = {"ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "הפטרה"};
     private static final int HAFTARAH = 7;
-    private static final String[] FONT_FILES = {"cardo", "liberation-serif", "liberation-sans", "freeserif"};
-    private static final String[] FONT_NAMES = {"Cardo", "Liberation Serif", "Liberation Sans", "FreeSerif"};
+    private static final String[] FONT_FILES = {"cardo", "liberation-serif", "liberation-sans", "freeserif", "ezra-sil"};
+    private static final String[] FONT_NAMES = {"Cardo", "Liberation Serif", "Liberation Sans", "FreeSerif", "Ezra SIL"};
 
     private SharedPreferences prefs;
     private Typeface font;
@@ -47,7 +49,7 @@ public class MainActivity extends Activity {
     private LinearLayout list, menu;
 
     private JSONArray weeks;          // schedule for Israel or diaspora
-    private JSONArray customs;        // haftarah customs
+    private JSONArray customs;        // haftarah minhagim
     private final List<String> haftara = new ArrayList<>(); // "ref|text" of each haftarah verse
     private JSONObject parsha;        // the week being read
     private JSONObject book;          // text of the current chumash
@@ -57,6 +59,10 @@ public class MainActivity extends Activity {
     private final Set<String> openRashi = new HashSet<>();
     private Set<String> read = new HashSet<>();
 
+    private View splash;
+    private boolean started;
+    private final Handler handler = new Handler();
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,12 +70,64 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("shnayim", MODE_PRIVATE);
         font = loadFont(prefs.getInt("font", 0));
         buildViews();
+        showSplash();
+    }
+
+    // ---------- launch animation ----------
+
+    /** Icon pops in, the title fades up under it, then the text loads and the splash fades out. */
+    private void showSplash() {
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(Color.WHITE);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.splash);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(dp(130), dp(130));
+        iconParams.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
+        iconParams.topMargin = dp(60);
+        box.addView(icon, iconParams);
+
+        TextView title = new TextView(this);
+        title.setText("שנים מקרא ואחד תרגום");
+        title.setTypeface(font);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+        title.setTextColor(BLUE);
+        title.setSingleLine(true);
+        title.setGravity(Gravity.CENTER);
+        title.setTextDirection(View.TEXT_DIRECTION_RTL);
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(-1, -2);
+        titleParams.gravity = Gravity.BOTTOM;
+        titleParams.bottomMargin = dp(36);
+        box.addView(title, titleParams);
+
+        addContentView(box, new ViewGroup.LayoutParams(-1, -1));
+        splash = box;
+
+        icon.setAlpha(0f);
+        icon.setScaleX(0.5f);
+        icon.setScaleY(0.5f);
+        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(700)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start();
+        title.setAlpha(0f);
+        title.setTranslationY(dp(14));
+        title.animate().alpha(1f).translationY(0f).setStartDelay(500).setDuration(600).start();
+
+        handler.postDelayed(this::finishSplash, 1700);
+    }
+
+    /** Loads the text and removes the splash. Safe to call twice; any key skips the wait. */
+    private void finishSplash() {
+        if (started) return;
+        started = true;
+        handler.removeCallbacksAndMessages(null);
         try {
             loadSchedule();
             openParsha(currentWeek());
         } catch (Exception e) {
             header.setText("Could not load text: " + e.getMessage());
         }
+        final View s = splash;
+        s.animate().alpha(0f).setDuration(350).withEndAction(() -> s.setVisibility(View.GONE)).start();
     }
 
     @Override
@@ -217,7 +275,7 @@ public class MainActivity extends Activity {
         return parsha.getJSONArray("h").getJSONArray(parsha.getJSONArray("hc").getInt(custom()));
     }
 
-    /** Collects the verses of the chosen custom's haftarah, in reading order. */
+    /** Collects the verses of the chosen minhag's haftarah, in reading order. */
     private void loadHaftarah() throws JSONException, IOException {
         haftara.clear();
         JSONArray spans = haftarahSpans();
@@ -248,7 +306,7 @@ public class MainActivity extends Activity {
             throws JSONException {
         if (which == HAFTARAH) {
             List<Logic.Item> out = new ArrayList<>();
-            // Chapter 0 marks haftarah lines; the custom is part of the key.
+            // Chapter 0 marks haftarah lines; the minhag is part of the key.
             for (int i = 0; i < haftara.size(); i++) out.add(new Logic.Item(0, i + 1, 100 + custom()));
             return out;
         }
@@ -478,7 +536,7 @@ public class MainActivity extends Activity {
         boolean israel = prefs.getBoolean("israel", false);
         row("Go to aliyah / haftarah…", this::showAliyot).requestFocus();
         row("Choose parsha…", this::showParshiyot);
-        row("Haftarah custom: " + customs.getJSONObject(custom()).getString("he"), this::showCustoms);
+        row("Haftarah minhag: " + customs.getJSONObject(custom()).getString("he"), this::showMinhagim);
         row("Font: " + FONT_NAMES[prefs.getInt("font", 0)], this::showFonts);
         row("Bigger text (0)", () -> { closeMenu(); resize(2); });
         row("Smaller text (9)", () -> { closeMenu(); resize(-2); });
@@ -500,13 +558,13 @@ public class MainActivity extends Activity {
         row("Help", this::showHelp);
     }
 
-    private void showCustoms() throws JSONException {
+    private void showMinhagim() throws JSONException {
         startMenu();
         for (int i = 0; i < customs.length(); i++) {
             JSONObject c = customs.getJSONObject(i);
             final String name = c.getString("en");
             TextView t = row(c.getString("he") + "  " + name, () -> {
-                // Save first: the old position belongs to the old custom's haftarah.
+                // Save first: the old position belongs to the old minhag's haftarah.
                 savePosition();
                 prefs.edit().putString("custom", name).apply();
                 closeMenu();
@@ -546,7 +604,7 @@ public class MainActivity extends Activity {
                 "#: show or hide the top bar.",
                 "Left soft key or Menu: options. Back: close options.",
                 "Green: a line you have read. In Shnayim Mikra view, pressing Down marks it. A green top bar with ✓ means the section is done.",
-                "Haftarah custom: choose in Options. The default is Ashkenaz.",
+                "Haftarah minhag: Ashkenaz, Sefard or Chabad. Choose in Options. The default is Ashkenaz.",
                 "The haftarah changes by itself for special Shabbosos such as Chanukah, Rosh Chodesh and the four parshiyos. Ask your rav if your shul does otherwise."};
         for (int i = 0; i < lines.length; i++) {
             TextView t = row(lines[i], () -> { });
@@ -603,6 +661,10 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         final int code = event.getKeyCode();
         final boolean pressed = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (!started) {
+            if (pressed && event.getRepeatCount() == 0) finishSplash();
+            return true;
+        }
         boolean open = menuScroll.getVisibility() == View.VISIBLE;
 
         if (code == KeyEvent.KEYCODE_SOFT_LEFT || code == KeyEvent.KEYCODE_MENU) {

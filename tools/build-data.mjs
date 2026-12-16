@@ -4,7 +4,7 @@ import {writeFileSync, mkdirSync} from 'node:fs';
 import {HebrewCalendar, HDate} from '@hebcal/core';
 import {getLeyningForParsha} from '@hebcal/leyning';
 import {clean, verses} from './clean.mjs';
-import {CUSTOMS, haftarah} from './haftarah.mjs';
+import {CUSTOMS, find, haftarah} from './haftarah.mjs';
 import haftarot from './haftarot.json' with {type: 'json'};
 
 const OUT = 'app/src/main/assets';
@@ -50,10 +50,10 @@ for (const book of BOOKS) {
   writeFileSync(`${OUT}/text/${book}.json`, JSON.stringify(out));
 }
 
-// Every prophet that any custom reads from.
+// Every prophet that the offered minhagim read from.
 const prophets = new Set();
 for (const group of [...haftarot.weeks.map((w) => w.r), ...Object.values(haftarot.special)]) {
-  for (const spans of Object.values(group)) for (const [book] of spans) prophets.add(book);
+  for (const c of CUSTOMS) for (const [book] of find(group, c.en) ?? []) prophets.add(book);
 }
 for (const book of prophets) {
   const chapters = await text(book, [/^Tanach with Ta'amei Hamikra$/i, /Miqra according to the Masorah/i, /^merged$/i]);
