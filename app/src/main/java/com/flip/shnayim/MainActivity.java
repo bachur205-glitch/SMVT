@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Html;
@@ -36,7 +37,17 @@ import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    private static final int BLUE = 0xFF1565C0, GREEN = 0xFF2E7D32, FOCUS = 0xFFDCEBFA;
+    // Light, Dark, Sepia
+    private static final String[] THEME_NAMES = {"Light", "Dark", "Sepia"};
+    private static final int[] BG = {0xFFFFFFFF, 0xFF121212, 0xFFF4ECD8};
+    private static final int[] TEXT = {0xFF000000, 0xFFE6E6E6, 0xFF3B2F1E};
+    private static final int[] SUBTEXT = {0xFF333333, 0xFFBBBBBB, 0xFF5A4A35};
+    private static final int[] BAR = {0xFF1565C0, 0xFF0D3B66, 0xFF7A5230};
+    private static final int[] DONE = {0xFF2E7D32, 0xFF2E6B33, 0xFF5E7D2E};
+    private static final int[] FOCUSED = {0xFFDCEBFA, 0xFF2A4060, 0xFFE3D3B0};
+    private static final int[] READ = {0xFFEAF5EA, 0xFF1B3B1F, 0xFFDDE5C4};
+    private static final int[] REF = {0xFF1565C0, 0xFF64B5F6, 0xFF8B5E34};
+    private static final String[] REF_HEX = {"#1565C0", "#64B5F6", "#8B5E34"};
     private static final String[] ALIYOT = {"ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שביעי", "הפטרה"};
     private static final int HAFTARAH = 7;
     private static final String[] FONT_FILES = {"cardo", "liberation-serif", "liberation-sans", "freeserif", "ezra-sil"};
@@ -59,6 +70,8 @@ public class MainActivity extends Activity {
     private final Set<String> openRashi = new HashSet<>();
     private Set<String> read = new HashSet<>();
 
+    private int theme;
+    private LinearLayout root;
     private View splash;
     private boolean started;
     private final Handler handler = new Handler();
@@ -69,6 +82,8 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("shnayim", MODE_PRIVATE);
         font = loadFont(prefs.getInt("font", 0));
+        theme = Math.max(0, Math.min(THEME_NAMES.length - 1, prefs.getInt("theme", 0)));
+        hideSystemBars();
         buildViews();
         showSplash();
     }
@@ -78,7 +93,7 @@ public class MainActivity extends Activity {
     /** Icon pops in, the title fades up under it, then the text loads and the splash fades out. */
     private void showSplash() {
         FrameLayout box = new FrameLayout(this);
-        box.setBackgroundColor(Color.WHITE);
+        box.setBackgroundColor(BG[theme]);
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.splash);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -91,7 +106,7 @@ public class MainActivity extends Activity {
         title.setText("שנים מקרא ואחד תרגום");
         title.setTypeface(font);
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
-        title.setTextColor(BLUE);
+        title.setTextColor(REF[theme]);
         title.setSingleLine(true);
         title.setGravity(Gravity.CENTER);
         title.setTextDirection(View.TEXT_DIRECTION_RTL);
@@ -156,10 +171,9 @@ public class MainActivity extends Activity {
     }
 
     private void buildViews() {
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.WHITE);
-        header = bar(BLUE);
+        header = bar(BAR[theme]);
         root.addView(header, new LinearLayout.LayoutParams(-1, dp(22)));
 
         FrameLayout middle = new FrameLayout(this);
@@ -170,8 +184,7 @@ public class MainActivity extends Activity {
         scroll.addView(list);
         middle.addView(scroll);
         menuScroll = new ScrollView(this);
-        menuScroll.setBackgroundColor(Color.WHITE);
-        menu = new LinearLayout(this);
+                menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menuScroll.addView(menu);
         menuScroll.setVisibility(View.GONE);
@@ -180,15 +193,41 @@ public class MainActivity extends Activity {
 
         LinearLayout keys = new LinearLayout(this);
         keys.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        leftKey = bar(BLUE);
-        rightKey = bar(BLUE);
+        leftKey = bar(BAR[theme]);
+        rightKey = bar(BAR[theme]);
         leftKey.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
         rightKey.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         keys.addView(leftKey, new LinearLayout.LayoutParams(0, -1, 1));
         keys.addView(rightKey, new LinearLayout.LayoutParams(0, -1, 1));
         root.addView(keys, new LinearLayout.LayoutParams(-1, dp(19)));
         setContentView(root);
+        applyTheme();
         labelKeys();
+    }
+
+    private void applyTheme() {
+        root.setBackgroundColor(BG[theme]);
+        menuScroll.setBackgroundColor(BG[theme]);
+        header.setBackgroundColor(BAR[theme]);
+        leftKey.setBackgroundColor(BAR[theme]);
+        rightKey.setBackgroundColor(BAR[theme]);
+        // Anything the layout does not cover shows the theme, never plain black.
+        getWindow().setBackgroundDrawable(new ColorDrawable(BG[theme]));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        getWindow().setNavigationBarColor(BAR[theme]);
+        getWindow().setStatusBarColor(BAR[theme]);
+    }
+
+    /** Hides the phone's own bottom bar so the soft-key bar sits at the very bottom. */
+    private void hideSystemBars() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
     }
 
     private void labelKeys() {
@@ -342,13 +381,13 @@ public class MainActivity extends Activity {
         t.setTypeface(font);
         t.setTextDirection(View.TEXT_DIRECTION_RTL);
         t.setGravity(Gravity.RIGHT);
-        t.setTextColor(Color.BLACK);
+        t.setTextColor(TEXT[theme]);
         t.setPadding(dp(5), dp(2), dp(5), dp(4));
         t.setLineSpacing(0, 1.15f);
         String ref = Logic.hebrew(it.chapter) + "," + Logic.hebrew(it.verse);
         if (it.chapter == 0) {
             String[] line = haftara.get(it.verse - 1).split("\\|", 2);
-            t.setText(Html.fromHtml("<small><font color='#1565C0'>" + line[0] + "</font></small> " + line[1]));
+            t.setText(Html.fromHtml("<small><font color='" + REF_HEX[theme] + "'>" + line[0] + "</font></small> " + line[1]));
             t.setTextSize(size);
         } else if (it.part == Logic.RASHI) {
             JSONArray comments = verse.getJSONArray(2);
@@ -357,11 +396,11 @@ public class MainActivity extends Activity {
             if (comments.length() == 0) html.append("<br>—");
             t.setText(Html.fromHtml(html.toString()));
             t.setTextSize(size - 4);
-            t.setTextColor(0xFF333333);
+            t.setTextColor(SUBTEXT[theme]);
         } else {
             String label = it.part == Logic.TARGUM ? "תרגום " : it.part == Logic.MIKRA2 ? "ב׳ " : "";
             String text = verse.getString(it.part == Logic.TARGUM ? 1 : 0);
-            t.setText(Html.fromHtml("<small><font color='#1565C0'>" + label + ref + "</font></small> " + text));
+            t.setText(Html.fromHtml("<small><font color='" + REF_HEX[theme] + "'>" + label + ref + "</font></small> " + text));
             t.setTextSize(it.part == Logic.TARGUM ? size - 2 : size);
         }
         return t;
@@ -370,9 +409,9 @@ public class MainActivity extends Activity {
     private void paint(int i) {
         View v = list.getChildAt(i);
         Logic.Item it = items.get(i);
-        if (i == focus) v.setBackgroundColor(FOCUS);
-        else if (read.contains(it.key())) v.setBackgroundColor(0xFFEAF5EA);
-        else v.setBackgroundColor(Color.WHITE);
+        if (i == focus) v.setBackgroundColor(FOCUSED[theme]);
+        else if (read.contains(it.key())) v.setBackgroundColor(READ[theme]);
+        else v.setBackgroundColor(BG[theme]);
     }
 
     /** Done when every line was read: each pasuk twice plus targum, or the whole haftarah. */
@@ -393,7 +432,7 @@ public class MainActivity extends Activity {
             title += " · " + Logic.hebrew(items.get(focus).verse);
         }
         header.setText(title);
-        header.setBackgroundColor(done.isEmpty() ? BLUE : GREEN);
+        header.setBackgroundColor(done.isEmpty() ? BAR[theme] : DONE[theme]);
     }
 
     private void scrollToFocus(int i, boolean fromBelow) {
@@ -513,12 +552,12 @@ public class MainActivity extends Activity {
         final TextView t = new TextView(this);
         t.setText(label);
         t.setTextSize(15);
-        t.setTextColor(Color.BLACK);
+        t.setTextColor(TEXT[theme]);
         t.setPadding(dp(8), dp(7), dp(8), dp(7));
         t.setFocusable(true);
         t.setFocusableInTouchMode(true);
         t.setClickable(true);
-        t.setOnFocusChangeListener((v, has) -> v.setBackgroundColor(has ? FOCUS : Color.WHITE));
+        t.setOnFocusChangeListener((v, has) -> v.setBackgroundColor(has ? FOCUSED[theme] : BG[theme]));
         t.setOnClickListener(v -> safely(action));
         menu.addView(t, new ViewGroup.LayoutParams(-1, -2));
         return t;
@@ -538,6 +577,7 @@ public class MainActivity extends Activity {
         row("Choose parsha…", this::showParshiyot);
         row("Haftarah minhag: " + customs.getJSONObject(custom()).getString("he"), this::showMinhagim);
         row("Font: " + FONT_NAMES[prefs.getInt("font", 0)], this::showFonts);
+        row("Theme: " + THEME_NAMES[theme], this::showThemes);
         row("Bigger text (0)", () -> { closeMenu(); resize(2); });
         row("Smaller text (9)", () -> { closeMenu(); resize(-2); });
         row("View: " + (linear ? "Shnayim Mikra (*)" : "Study, once (*)"), () -> { closeMenu(); flip("linear", true); });
@@ -576,6 +616,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showThemes() {
+        startMenu();
+        for (int i = 0; i < THEME_NAMES.length; i++) {
+            final int which = i;
+            TextView t = row(THEME_NAMES[i], () -> {
+                theme = which;
+                prefs.edit().putInt("theme", which).apply();
+                closeMenu();
+                applyTheme();
+                rebuild();
+            });
+            if (i == theme) t.requestFocus();
+        }
+    }
+
     private void showFonts() throws JSONException {
         startMenu();
         for (int i = 0; i < FONT_FILES.length; i++) {
@@ -604,6 +659,7 @@ public class MainActivity extends Activity {
                 "#: show or hide the top bar.",
                 "Left soft key or Menu: options. Back: close options.",
                 "Green: a line you have read. In Shnayim Mikra view, pressing Down marks it. A green top bar with ✓ means the section is done.",
+                "Theme: Light, Dark or Sepia, in Options.",
                 "Haftarah minhag: Ashkenaz, Sefard or Chabad. Choose in Options. The default is Ashkenaz.",
                 "The haftarah changes by itself for special Shabbosos such as Chanukah, Rosh Chodesh and the four parshiyos. Ask your rav if your shul does otherwise."};
         for (int i = 0; i < lines.length; i++) {

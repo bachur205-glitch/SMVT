@@ -22,6 +22,8 @@ Native Android app, Android 5+, d-pad and keypad only, works offline.
 | # | Show or hide the top bar |
 | Left soft key or Menu | Options |
 
+Options also has Theme (Light, Dark, Sepia), Font and Haftarah minhag.
+
 Progress (green) counts only in Shnayim Mikra view, when you press Down past a line.
 V'Zot HaBracha is split into 7 study sections, not the Simchat Torah aliyot.
 
