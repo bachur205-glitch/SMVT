@@ -4,10 +4,11 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Html;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -211,17 +212,17 @@ public class MainActivity extends Activity {
         header.setBackgroundColor(BAR[theme]);
         leftKey.setBackgroundColor(BAR[theme]);
         rightKey.setBackgroundColor(BAR[theme]);
-        // Anything the layout does not cover shows the theme, never plain black.
-        getWindow().setBackgroundDrawable(new ColorDrawable(BG[theme]));
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        getWindow().setNavigationBarColor(BAR[theme]);
-        getWindow().setStatusBarColor(BAR[theme]);
     }
 
-    /** Hides the phone's own bottom bar so the soft-key bar sits at the very bottom. */
+    /**
+     * Hides the phone's bottom bar where it allows that. Where it does not, the layout still
+     * extends underneath it (the bar is transparent), so our soft-key bar is at the very bottom.
+     */
     private void hideSystemBars() {
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
     @Override
@@ -596,6 +597,7 @@ public class MainActivity extends Activity {
             savePosition();
         });
         row("Help", this::showHelp);
+        row("Screen info", this::showScreenInfo);
     }
 
     private void showMinhagim() throws JSONException {
@@ -643,6 +645,24 @@ public class MainActivity extends Activity {
             });
             t.setTypeface(loadFont(i));
             if (i == prefs.getInt("font", 0)) t.requestFocus();
+        }
+    }
+
+    /** Sizes the phone reports, in case the bottom of the screen still needs fixing. */
+    private void showScreenInfo() {
+        startMenu();
+        DisplayMetrics real = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(real);
+        DisplayMetrics app = getResources().getDisplayMetrics();
+        String[] lines = {
+                "Real screen: " + real.widthPixels + " x " + real.heightPixels,
+                "App area: " + app.widthPixels + " x " + app.heightPixels,
+                "App layout: " + root.getWidth() + " x " + root.getHeight(),
+                "Density: " + app.densityDpi + "   Android " + Build.VERSION.SDK_INT,
+                "Version 1.5"};
+        for (int i = 0; i < lines.length; i++) {
+            TextView t = row(lines[i], () -> { });
+            if (i == 0) t.requestFocus();
         }
     }
 
